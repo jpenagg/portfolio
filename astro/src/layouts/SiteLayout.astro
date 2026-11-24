@@ -12,9 +12,8 @@ const {
 } = Astro.props;
 const pathname = Astro.url.pathname;
 const navigation = [
-  { href: "/", label: "~/", name: "Home" },
-  { href: "/about/", label: "about", name: "About" },
-  { href: "/posts/", label: "posts", name: "Posts" },
+  { href: "/about/", label: "about" },
+  { href: "/posts/", label: "posts" },
 ];
 ---
 
@@ -29,7 +28,7 @@ const navigation = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet" />
     <script is:inline>
       try {
         document.documentElement.dataset.theme = localStorage.getItem("theme") === "light" ? "light" : "dark";
@@ -38,15 +37,15 @@ const navigation = [
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <div class:list={["site-shell", { "site-shell-home": pathname === "/" }]}>
+    <div class="site-shell">
       <header class="site-header">
         <a class="wordmark" href="/" aria-label="jpena.dev home"><span aria-hidden="true">&gt;_</span> jpena<span class="muted">.dev</span></a>
         <div class="header-controls">
           <nav class="nav" aria-label="Main navigation">
-            {navigation.map(({ href, label, name }) => (
-              <a href={href} aria-label={name} aria-current={(href === "/" ? pathname === href : pathname.startsWith(href)) ? "page" : undefined}>{label}</a>
+            {navigation.map(({ href, label }) => (
+              <a href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}>{label}</a>
             ))}
-            <a href="/files/jpena_cv.pdf">resume <span aria-hidden="true">↗</span></a>
+            <a href="/files/jpena_cv.pdf">resume</a>
           </nav>
           <button class="theme-toggle" type="button" aria-label="Toggle light theme" aria-pressed="false" title="Toggle light theme" hidden>
             <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>
@@ -58,8 +57,8 @@ const navigation = [
       <main id="main" tabindex="-1"><slot /></main>
 
       <footer class="site-footer">
-        <span class="footer-signoff">© {new Date().getFullYear()} John Peña <span class="accent" aria-hidden="true">_</span></span>
-        <div><a href="https://github.com/jpenagg/">GitHub ↗</a><a href="mailto:jsp3na@gmail.com">Email ↗</a></div>
+        <span>© {new Date().getFullYear()} John Peña</span>
+        {pathname !== "/" && <div><a href="https://github.com/jpenagg/">GitHub</a><a href="mailto:jsp3na@gmail.com">Email</a></div>}
       </footer>
     </div>
     <script>
