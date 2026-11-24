@@ -10,6 +10,8 @@
     "invalidate": "aws cloudfront create-invalidation --distribution-id E1PM39SMSCCPKG --paths '/*' --no-cli-pager"
   },
   "dependencies": {
+    "@astrojs/rss": "^4.0.19",
+    "@astrojs/sitemap": "~3.2.1",
     "astro": "^4.16.4"
   }
 }

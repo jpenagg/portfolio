@@ -1,6 +1,14 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import PostList from "../components/PostList.astro";
+
+const projects = [
+  {
+    name: "sre-agent-skills",
+    href: "https://github.com/jpenagg/sre-agent-skills",
+    description: "Reusable agent workflows for everyday SRE work.",
+  },
+];
 ---
 
 <SiteLayout>
@@ -11,14 +19,23 @@ import PostList from "../components/PostList.astro";
     <div class="social-links">
       <a href="https://github.com/jpenagg/">GitHub</a>
       <a href="https://linkedin.com/in/jpenagg/">LinkedIn</a>
-      <a href="https://twitter.com/jpena23">Twitter</a>
+      <a href="https://x.com/jpena23">X</a>
       <a href="mailto:jsp3na@gmail.com">Email</a>
     </div>
   </section>
 
-  <section class="home-writing" aria-labelledby="writing-title">
+  <section class="home-section" aria-labelledby="writing-title">
     <div class="section-heading"><h2 id="writing-title">Recent posts</h2><a class="text-link" href="/posts/">All posts →</a></div>
     <PostList limit={3} />
+  </section>
+
+  <section class="home-section" aria-labelledby="projects-title">
+    <div class="section-heading"><h2 id="projects-title">Projects</h2><a class="text-link" href="https://github.com/jpenagg/">GitHub →</a></div>
+    <ul class="post-list">
+      {projects.map(({ name, href, description }) => (
+        <li><a class="post-row" href={href}><h3>{name}</h3><p>{description}</p></a></li>
+      ))}
+    </ul>
   </section>
 </SiteLayout>
 
@@ -34,7 +51,8 @@ import PostList from "../components/PostList.astro";
   .social-links { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; }
   .social-links a { color: var(--muted); text-decoration: none; }
   .social-links a:hover { color: var(--accent); }
-  .home-writing { border-top: 1px solid var(--border); padding-top: 32px; }
+  .home-section { border-top: 1px solid var(--border); padding-top: 32px; }
+  .home-section + .home-section { margin-top: 24px; }
   .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; }
   .section-heading h2 { margin-bottom: 4px; }
   @keyframes blink { 50% { opacity: 0; } }

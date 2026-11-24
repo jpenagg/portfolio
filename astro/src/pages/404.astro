@@ -1,0 +1,16 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+---
+
+<SiteLayout title="Not found" description="This page doesn't exist.">
+  <div class="content-page">
+    <h1>No such file or directory</h1>
+    <p class="muted">That page doesn't exist, or it moved. Try the <a href="/">home page</a> or the <a href="/posts/">posts</a>.</p>
+  </div>
+</SiteLayout>
+
+<style>
+  h1 { font-size: clamp(1.6rem, 4vw, 2.25rem); margin-bottom: 16px; }
+  a { color: var(--accent); text-decoration-color: var(--border); }
+  a:hover { text-decoration-color: var(--accent); }
+</style>
