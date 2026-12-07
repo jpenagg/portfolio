@@ -27,3 +27,6 @@ CloudFront cache invalidation. CloudFront may take a few minutes to finish clear
 
 Standard AWS CLI profiles or environment credentials also work with
 `npm --prefix astro run deploy`.
+
+Optional: set `TMDB_READ_TOKEN` in `astro/.env` or your shell environment to populate the
+**Favorite watches** section on `/about/` at build time.

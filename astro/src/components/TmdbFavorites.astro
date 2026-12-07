@@ -1,0 +1,132 @@
+---
+import { fetchTmdbFavorites } from "../lib/tmdb";
+
+const token = import.meta.env.TMDB_READ_TOKEN || process.env.TMDB_READ_TOKEN;
+const favorites = await fetchTmdbFavorites(token);
+---
+
+{favorites && (
+  <section class="about-section" aria-labelledby="favorites-title">
+    <div class="favorites-heading">
+      <h2 id="favorites-title">Favorite watches</h2>
+      <a class="text-link" href={`https://www.themoviedb.org/u/${favorites.username}/favorites`}>TMDB →</a>
+    </div>
+    <ul class="favorites-grid">
+      {favorites.items.map((item) => (
+        <li>
+          <a class="favorite-card" href={item.href}>
+            <div class="poster-frame">
+              {item.posterUrl ? (
+                <img
+                  src={item.posterUrl}
+                  alt={`${item.title} poster`}
+                  width="342"
+                  height="513"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span class="poster-fallback">{item.title}</span>
+              )}
+            </div>
+            <span class="favorite-title">{item.title}</span>
+            <span class="favorite-meta">
+              {item.year}{item.year ? " · " : ""}{item.mediaType === "tv" ? "TV" : "Movie"}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .favorites-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 16px;
+  }
+
+  .favorites-heading h2 {
+    margin-bottom: 0;
+  }
+
+  .favorites-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .favorite-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+  }
+
+  .poster-frame {
+    aspect-ratio: 2 / 3;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--surface-raised);
+    transition: border-color 150ms;
+  }
+
+  .poster-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 200ms ease;
+  }
+
+  .poster-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .favorite-title {
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--ink);
+    transition: color 150ms;
+  }
+
+  .favorite-meta {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--faint);
+  }
+
+  .favorite-card:hover .poster-frame {
+    border-color: var(--accent);
+  }
+
+  .favorite-card:hover .poster-frame img {
+    transform: scale(1.03);
+  }
+
+  .favorite-card:hover .favorite-title {
+    color: var(--accent);
+  }
+
+  @media (max-width: 600px) {
+    .favorites-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+  }
+</style>
