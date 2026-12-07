@@ -6,12 +6,15 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "npm run build && aws s3 sync dist s3://jpena-portfolio-hugo && npm run invalidate",
+    "deploy": "npm run build && npm run sync:assets && npm run sync:site && npm run invalidate",
+    "sync:assets": "aws s3 sync dist/_astro s3://jpena-portfolio-hugo/_astro --cache-control 'public, max-age=31536000, immutable'",
+    "sync:site": "aws s3 sync dist s3://jpena-portfolio-hugo --exclude '_astro/*' --delete --cache-control 'public, max-age=0, must-revalidate'",
     "invalidate": "aws cloudfront create-invalidation --distribution-id E1PM39SMSCCPKG --paths '/*' --no-cli-pager"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "~3.2.1",
+    "@fontsource-variable/fira-code": "^5.3.1",
     "astro": "^4.16.4"
   }
 }

@@ -1,5 +1,4 @@
 ---
-layout: ../../layouts/PostLayout.astro
 title: SRE Agent Skills
 description: Reusable agent workflows for everyday SRE work.
 date: "2026-10-20"

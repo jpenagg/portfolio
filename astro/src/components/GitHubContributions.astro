@@ -1,0 +1,344 @@
+---
+import {
+  buildCalendarGrid,
+  buildEmptyContributions,
+  fetchContributions,
+  formatContributionLabel,
+} from "../lib/github";
+
+interface Props {
+  username: string;
+}
+
+const { username } = Astro.props;
+const fetched = await fetchContributions(username);
+const data = fetched ?? buildEmptyContributions();
+const grid = buildCalendarGrid(data);
+const hasSnapshot = fetched !== null;
+
+const CELL = 10;
+const GAP = 3;
+const STEP = CELL + GAP;
+const LABEL_LEFT = 28;
+const LABEL_TOP = 16;
+const SVG_WIDTH = LABEL_LEFT + grid.weekCount * STEP - GAP + 1;
+const SVG_HEIGHT = LABEL_TOP + 7 * STEP - GAP + 1;
+const DAY_LABELS = [
+  { row: 1, label: "Mon" },
+  { row: 3, label: "Wed" },
+  { row: 5, label: "Fri" },
+];
+---
+
+<div
+  class="contrib-card"
+  data-contrib-graph
+  data-username={username}
+  data-has-snapshot={String(hasSnapshot)}
+>
+  <div class="contrib-scroll" data-contrib-scroll>
+    <svg
+      class="contrib-svg"
+      viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+      role="img"
+      aria-label={hasSnapshot
+        ? `${grid.total.toLocaleString("en-US")} GitHub contributions in the last year`
+        : "GitHub contribution activity graph"}
+      data-contrib-svg
+    >
+      <g class="contrib-months" data-contrib-months>
+        {grid.months.map(({ col, label }) => (
+          <text x={LABEL_LEFT + col * STEP} y={10}>{label}</text>
+        ))}
+      </g>
+      <g class="contrib-days" aria-hidden="true">
+        {DAY_LABELS.map(({ row, label }) => (
+          <text x={0} y={LABEL_TOP + row * STEP + 8.5}>{label}</text>
+        ))}
+      </g>
+      <g class="contrib-cells" data-contrib-cells>
+        {grid.cells.map((cell) => {
+          const tip = formatContributionLabel(cell.date, cell.count);
+          return (
+            <rect
+              x={LABEL_LEFT + cell.col * STEP}
+              y={LABEL_TOP + cell.row * STEP}
+              width={CELL}
+              height={CELL}
+              rx={2}
+              ry={2}
+              data-level={cell.level}
+              data-date={cell.date}
+              data-count={cell.count}
+              aria-label={tip}
+            >
+              <title>{tip}</title>
+            </rect>
+          );
+        })}
+      </g>
+    </svg>
+  </div>
+
+  <div class="contrib-footer">
+    <span class="contrib-summary" data-contrib-summary>
+      {hasSnapshot ? `${grid.total.toLocaleString("en-US")} contributions in the last year` : "Loading activity…"}
+    </span>
+    <span class="contrib-legend" aria-hidden="true">
+      <span>Less</span>
+      <span class="legend-swatch" data-level="0" />
+      <span class="legend-swatch" data-level="1" />
+      <span class="legend-swatch" data-level="2" />
+      <span class="legend-swatch" data-level="3" />
+      <span class="legend-swatch" data-level="4" />
+      <span>More</span>
+    </span>
+  </div>
+</div>
+
+<script>
+  import {
+    buildCalendarGrid,
+    fetchContributions,
+    formatContributionLabel,
+    parseContributionsPayload,
+    type ContributionsData,
+  } from "../lib/github";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const CELL = 10;
+  const GAP = 3;
+  const STEP = CELL + GAP;
+  const LABEL_LEFT = 28;
+  const LABEL_TOP = 16;
+  const CACHE_TTL_MS = 15 * 60 * 1000;
+
+  function renderInto(root: HTMLElement, data: ContributionsData) {
+    const svg = root.querySelector<SVGSVGElement>("[data-contrib-svg]");
+    const monthsEl = root.querySelector<SVGGElement>("[data-contrib-months]");
+    const cellsEl = root.querySelector<SVGGElement>("[data-contrib-cells]");
+    const summaryEl = root.querySelector<HTMLElement>("[data-contrib-summary]");
+    if (!svg || !monthsEl || !cellsEl || !summaryEl) return;
+
+    const grid = buildCalendarGrid(data);
+    const width = LABEL_LEFT + grid.weekCount * STEP - GAP + 1;
+    const height = LABEL_TOP + 7 * STEP - GAP + 1;
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute(
+      "aria-label",
+      `${grid.total.toLocaleString("en-US")} GitHub contributions in the last year`
+    );
+
+    const monthFrag = document.createDocumentFragment();
+    for (const { col, label } of grid.months) {
+      const text = document.createElementNS(SVG_NS, "text");
+      text.setAttribute("x", String(LABEL_LEFT + col * STEP));
+      text.setAttribute("y", "10");
+      text.textContent = label;
+      monthFrag.appendChild(text);
+    }
+    monthsEl.replaceChildren(monthFrag);
+
+    const cellFrag = document.createDocumentFragment();
+    for (const cell of grid.cells) {
+      const rect = document.createElementNS(SVG_NS, "rect");
+      const tip = formatContributionLabel(cell.date, cell.count);
+      rect.setAttribute("x", String(LABEL_LEFT + cell.col * STEP));
+      rect.setAttribute("y", String(LABEL_TOP + cell.row * STEP));
+      rect.setAttribute("width", String(CELL));
+      rect.setAttribute("height", String(CELL));
+      rect.setAttribute("rx", "2");
+      rect.setAttribute("ry", "2");
+      rect.dataset.level = String(cell.level);
+      rect.dataset.date = cell.date;
+      rect.dataset.count = String(cell.count);
+      rect.setAttribute("aria-label", tip);
+      cellFrag.appendChild(rect);
+    }
+    cellsEl.replaceChildren(cellFrag);
+
+    const defaultSummary = `${grid.total.toLocaleString("en-US")} contributions in the last year`;
+    root.dataset.defaultSummary = defaultSummary;
+    summaryEl.textContent = defaultSummary;
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-contrib-graph]")) {
+    const username = root.dataset.username;
+    const scrollEl = root.querySelector<HTMLElement>("[data-contrib-scroll]");
+    const summaryEl = root.querySelector<HTMLElement>("[data-contrib-summary]");
+    const cellsEl = root.querySelector<SVGGElement>("[data-contrib-cells]");
+
+    if (!username || !summaryEl || !cellsEl) continue;
+
+    if (scrollEl) {
+      scrollEl.scrollLeft = scrollEl.scrollWidth;
+    }
+
+    if (root.dataset.hasSnapshot === "true") {
+      root.dataset.defaultSummary = summaryEl.textContent?.trim() ?? "";
+    }
+
+    // Remove native <title> tags so hover updates the inline readout without double tooltips
+    for (const title of cellsEl.querySelectorAll("title")) {
+      title.remove();
+    }
+
+    cellsEl.addEventListener("pointerover", (event) => {
+      const target = (event.target as Element | null)?.closest("rect");
+      if (!target) return;
+      const date = target.getAttribute("data-date");
+      const count = Number(target.getAttribute("data-count"));
+      if (date && !Number.isNaN(count)) {
+        summaryEl.textContent = formatContributionLabel(date, count);
+      }
+    });
+
+    cellsEl.addEventListener("pointerleave", () => {
+      if (root.dataset.defaultSummary) {
+        summaryEl.textContent = root.dataset.defaultSummary;
+      }
+    });
+
+    const cacheKey = `gh-contrib:${username}`;
+    let cachedFresh = false;
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      if (raw) {
+        const cached = JSON.parse(raw) as { ts: number; data: unknown };
+        const parsed = parseContributionsPayload(cached.data);
+        if (parsed && Date.now() - cached.ts < CACHE_TTL_MS) {
+          renderInto(root, parsed);
+          cachedFresh = true;
+        }
+      }
+    } catch {}
+
+    if (!cachedFresh) {
+      fetchContributions(username).then((fresh) => {
+        if (!fresh) {
+          if (root.dataset.hasSnapshot !== "true") {
+            summaryEl.textContent = "Activity unavailable";
+          }
+          return;
+        }
+        renderInto(root, fresh);
+        try {
+          sessionStorage.setItem(
+            cacheKey,
+            JSON.stringify({ ts: Date.now(), data: { total: { lastYear: fresh.total }, contributions: fresh.contributions } })
+          );
+        } catch {}
+      });
+    }
+  }
+</script>
+
+<style>
+  .contrib-card {
+    --contrib-0: var(--surface-raised);
+    --contrib-1: #214231;
+    --contrib-2: #336d4b;
+    --contrib-3: #5fa677;
+    --contrib-4: var(--accent);
+    margin-top: 16px;
+    padding: 16px 18px 14px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+  }
+
+  :global(:root[data-theme="light"]) .contrib-card {
+    --contrib-0: #ebedf0;
+    --contrib-1: #aceebb;
+    --contrib-2: #4ac26b;
+    --contrib-3: #2da44e;
+    --contrib-4: var(--accent);
+  }
+
+  .contrib-scroll {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .contrib-svg {
+    display: block;
+    width: 100%;
+    min-width: 620px;
+    height: auto;
+  }
+
+  .contrib-svg :global(text) {
+    fill: var(--faint);
+    font-family: inherit;
+    font-size: 9px;
+  }
+
+  .contrib-cells :global(rect) {
+    transition: opacity 120ms;
+  }
+
+  .contrib-cells :global(rect:hover) {
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+
+  .contrib-cells :global(rect[data-level="0"]),
+  .legend-swatch[data-level="0"] {
+    fill: var(--contrib-0);
+    background: var(--contrib-0);
+  }
+
+  .contrib-cells :global(rect[data-level="1"]),
+  .legend-swatch[data-level="1"] {
+    fill: var(--contrib-1);
+    background: var(--contrib-1);
+  }
+
+  .contrib-cells :global(rect[data-level="2"]),
+  .legend-swatch[data-level="2"] {
+    fill: var(--contrib-2);
+    background: var(--contrib-2);
+  }
+
+  .contrib-cells :global(rect[data-level="3"]),
+  .legend-swatch[data-level="3"] {
+    fill: var(--contrib-3);
+    background: var(--contrib-3);
+  }
+
+  .contrib-cells :global(rect[data-level="4"]),
+  .legend-swatch[data-level="4"] {
+    fill: var(--contrib-4);
+    background: var(--contrib-4);
+  }
+
+  .contrib-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .contrib-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--faint);
+  }
+
+  .legend-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  @media (max-width: 540px) {
+    .contrib-card {
+      padding: 14px 14px 12px;
+    }
+  }
+</style>

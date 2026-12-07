@@ -1,21 +1,23 @@
 ---
+import { formatPostDate, getSortedPosts, postUrl } from "../lib/posts";
+
 interface Props {
   descriptions?: boolean;
   limit?: number;
+  headingLevel?: "h2" | "h3";
 }
 
-const { descriptions = false, limit } = Astro.props;
-const posts = (await Astro.glob("../pages/posts/*.md")).sort(
-  (a, b) => Date.parse(b.frontmatter.date) - Date.parse(a.frontmatter.date)
-).slice(0, limit);
+const { descriptions = false, limit, headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
+const posts = (await getSortedPosts()).slice(0, limit);
 ---
 <ul class="post-list">
   {posts.map((post) => (
     <li>
-      <a class="post-row" href={post.url}>
-        <time datetime={post.frontmatter.date}>{new Date(`${post.frontmatter.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</time>
-        <h3>{post.frontmatter.title}</h3>
-        {descriptions && <p>{post.frontmatter.description}</p>}
+      <a class="post-row" href={postUrl(post.slug)}>
+        <time datetime={post.data.date}>{formatPostDate(post.data.date, "short")}</time>
+        <Heading class="post-row-title">{post.data.title}</Heading>
+        {descriptions && <p>{post.data.description}</p>}
       </a>
     </li>
   ))}

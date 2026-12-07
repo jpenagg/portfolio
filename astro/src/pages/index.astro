@@ -1,12 +1,30 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import PostList from "../components/PostList.astro";
+import GitHubContributions from "../components/GitHubContributions.astro";
 
-const projects = [
+interface Project {
+  name: string;
+  description: string;
+  href?: string;
+  tag?: string;
+}
+
+const projects: Project[] = [
   {
     name: "sre-agent-skills",
     href: "https://github.com/jpenagg/sre-agent-skills",
     description: "Reusable agent workflows for everyday SRE work.",
+  },
+  {
+    name: "draftops",
+    tag: "private",
+    description: "Real-time fantasy basketball draft board with MCP & REST AI agent integration.",
+  },
+  {
+    name: "omarchy-lawn",
+    href: "https://github.com/jpenagg/omarchy-lawn",
+    description: "Omarchy shell plugin for mowing windows, soil temperature, rain, frost dates, and a lawn calendar.",
   },
 ];
 ---
@@ -32,10 +50,30 @@ const projects = [
   <section class="home-section" aria-labelledby="projects-title">
     <div class="section-heading"><h2 id="projects-title">Projects</h2><a class="text-link" href="https://github.com/jpenagg/">GitHub →</a></div>
     <ul class="post-list">
-      {projects.map(({ name, href, description }) => (
-        <li><a class="post-row" href={href}><h3>{name}</h3><p>{description}</p></a></li>
+      {projects.map(({ name, href, tag, description }) => (
+        <li>
+          {href ? (
+            <a class="post-row" href={href}>
+              <h3 class="post-row-title">{name}</h3>
+              <p>{description}</p>
+            </a>
+          ) : (
+            <div class="post-row post-row-static">
+              <h3 class="post-row-title">
+                {name}
+                {tag && <span class="project-tag">{tag}</span>}
+              </h3>
+              <p>{description}</p>
+            </div>
+          )}
+        </li>
       ))}
     </ul>
+  </section>
+
+  <section class="home-section" aria-labelledby="activity-title">
+    <div class="section-heading"><h2 id="activity-title">Activity</h2><a class="text-link" href="https://github.com/jpenagg/">@jpenagg →</a></div>
+    <GitHubContributions username="jpenagg" />
   </section>
 </SiteLayout>
 
@@ -55,6 +93,8 @@ const projects = [
   .home-section + .home-section { margin-top: 24px; }
   .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; }
   .section-heading h2 { margin-bottom: 4px; }
+  .post-row-static:hover .post-row-title { color: inherit; }
+  .project-tag { font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--faint); border: 1px solid var(--border); border-radius: 3px; padding: 1px 6px; margin-left: 10px; vertical-align: 1px; }
   @keyframes blink { 50% { opacity: 0; } }
 
   @media (max-width: 540px) {
