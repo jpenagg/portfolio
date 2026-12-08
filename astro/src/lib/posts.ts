@@ -1,8 +1,6 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 
-export type PostEntry = CollectionEntry<"posts">;
-
-export async function getSortedPosts(): Promise<PostEntry[]> {
+export async function getSortedPosts(): Promise<CollectionEntry<"posts">[]> {
   const posts = await getCollection("posts");
   return posts.sort((a, b) => b.data.date.localeCompare(a.data.date));
 }

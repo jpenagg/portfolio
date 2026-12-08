@@ -1,5 +1,4 @@
-export interface TmdbFavorite {
-  id: number;
+interface TmdbFavorite {
   mediaType: "movie" | "tv";
   title: string;
   year: string;
@@ -7,7 +6,7 @@ export interface TmdbFavorite {
   href: string;
 }
 
-export interface TmdbFavoritesResult {
+interface TmdbFavoritesResult {
   username: string;
   items: TmdbFavorite[];
 }
@@ -67,7 +66,6 @@ export async function fetchTmdbFavorites(token?: string): Promise<TmdbFavoritesR
   ]);
 
   const movies: TmdbFavorite[] = (moviesRes?.results ?? []).map((m) => ({
-    id: m.id,
     mediaType: "movie",
     title: m.title,
     year: m.release_date?.slice(0, 4) ?? "",
@@ -76,7 +74,6 @@ export async function fetchTmdbFavorites(token?: string): Promise<TmdbFavoritesR
   }));
 
   const tv: TmdbFavorite[] = (tvRes?.results ?? []).map((t) => ({
-    id: t.id,
     mediaType: "tv",
     title: t.name,
     year: t.first_air_date?.slice(0, 4) ?? "",

@@ -4,7 +4,6 @@ on:
   push:
     branches: [master]
   schedule:
-    # Daily refresh at 08:00 UTC to keep GitHub activity snapshot and TMDB favorites up to date
     - cron: "0 8 * * *"
   workflow_dispatch:
 

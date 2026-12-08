@@ -1,4 +1,4 @@
-export interface ContributionDay {
+interface ContributionDay {
   date: string;
   count: number;
   level: 0 | 1 | 2 | 3 | 4;
@@ -9,28 +9,32 @@ export interface ContributionsData {
   contributions: ContributionDay[];
 }
 
-export interface CalendarCell extends ContributionDay {
+interface CalendarCell extends ContributionDay {
   col: number;
   row: number;
 }
 
-export interface MonthLabel {
+interface MonthLabel {
   col: number;
   label: string;
 }
 
-export interface CalendarGrid {
+interface CalendarGrid {
   cells: CalendarCell[];
   months: MonthLabel[];
   weekCount: number;
   total: number;
 }
 
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const CONTRIB_GRID = {
+  cell: 10,
+  gap: 3,
+  step: 13,
+  labelLeft: 28,
+  labelTop: 16,
+} as const;
 
-export function contributionsApiUrl(username: string): string {
-  return `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`;
-}
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function parseContributionsPayload(payload: unknown): ContributionsData | null {
   if (!payload || typeof payload !== "object") return null;
@@ -62,8 +66,9 @@ export function parseContributionsPayload(payload: unknown): ContributionsData |
 export async function fetchContributions(username: string, timeoutMs = 5000): Promise<ContributionsData | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const url = `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`;
   try {
-    const res = await fetch(contributionsApiUrl(username), {
+    const res = await fetch(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
     });
@@ -116,7 +121,6 @@ export function buildCalendarGrid(data: ContributionsData): CalendarGrid {
       } else if (col - prev.col >= 3) {
         months.push({ col, label: MONTH_NAMES[month] });
       } else if (months.length === 1 && prev.col === 0) {
-        // Avoid crowding the very first partial month against the next full month
         months[0] = { col, label: MONTH_NAMES[month] };
       }
       lastMonth = month;
