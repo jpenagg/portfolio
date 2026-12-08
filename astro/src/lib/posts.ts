@@ -19,3 +19,13 @@ export function formatPostDate(date: string, month: "short" | "long" = "long"): 
     timeZone: "UTC",
   });
 }
+
+export function estimateReadingTime(body: string): string {
+  const withoutCode = body.replace(/```[\s\S]*?```/g, " ");
+  const codeBlocks = body.match(/```[\s\S]*?```/g) ?? [];
+  const proseWords = withoutCode.trim().split(/\s+/).filter(Boolean).length;
+  const codeWords = codeBlocks.join(" ").trim().split(/\s+/).filter(Boolean).length;
+  const effectiveWords = proseWords + codeWords * 0.35;
+  const minutes = Math.max(1, Math.round(effectiveWords / 200));
+  return `${minutes} min read`;
+}

@@ -1,6 +1,7 @@
 ---
 import { getCollection, type CollectionEntry } from "astro:content";
 import PostLayout from "../../layouts/PostLayout.astro";
+import { estimateReadingTime } from "../../lib/posts";
 
 export async function getStaticPaths() {
   const posts = await getCollection("posts");
@@ -16,6 +17,7 @@ interface Props {
 
 const { post } = Astro.props;
 const { Content } = await post.render();
+const readingTime = estimateReadingTime(post.body);
 ---
 
 <PostLayout
@@ -23,6 +25,8 @@ const { Content } = await post.render();
   description={post.data.description}
   date={post.data.date}
   category={post.data.category}
+  readingTime={readingTime}
+  ogImage={`/og/posts/${post.slug}.png`}
 >
   <Content />
 </PostLayout>

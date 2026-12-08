@@ -7,21 +7,64 @@ interface Props {
   description: string;
   date: string;
   category?: string;
+  readingTime?: string;
+  ogImage?: string;
 }
 
-const { title, description, date, category } = Astro.props;
+const { title, description, date, category, readingTime, ogImage } = Astro.props;
 ---
 
-<SiteLayout title={title} description={description} type="article" publishedTime={`${date}T00:00:00Z`}>
+<SiteLayout
+  title={title}
+  description={description}
+  type="article"
+  publishedTime={`${date}T00:00:00Z`}
+  ogImage={ogImage}
+>
   <article class="content-page">
     <header class="post-header">
       <h1>{title}</h1>
       <div class="post-meta">
         <time datetime={date}>{formatPostDate(date, "long")}</time>
         {category && <><span aria-hidden="true">·</span><span>{category}</span></>}
+        {readingTime && <><span aria-hidden="true">·</span><span>{readingTime}</span></>}
       </div>
     </header>
     <div class="post-body prose"><slot /></div>
     <div class="post-end"><a class="text-link" href="/posts/">← All posts</a></div>
   </article>
 </SiteLayout>
+
+<script>
+  for (const pre of document.querySelectorAll<HTMLPreElement>(".post-body pre")) {
+    if (pre.parentElement?.classList.contains("code-block")) continue;
+    const wrapper = document.createElement("div");
+    wrapper.className = "code-block";
+    pre.parentNode?.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "copy-button";
+    btn.textContent = "copy";
+    btn.setAttribute("aria-label", "Copy code to clipboard");
+    wrapper.appendChild(btn);
+
+    let resetTimer: number | undefined;
+    btn.addEventListener("click", async () => {
+      const code = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+      try {
+        await navigator.clipboard.writeText(code.replace(/\n$/, ""));
+        btn.textContent = "copied";
+        btn.dataset.copied = "true";
+      } catch {
+        btn.textContent = "failed";
+      }
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        btn.textContent = "copy";
+        delete btn.dataset.copied;
+      }, 1800);
+    });
+  }
+</script>

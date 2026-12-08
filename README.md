@@ -30,3 +30,14 @@ Standard AWS CLI profiles or environment credentials also work with
 
 Optional: set `TMDB_READ_TOKEN` in `astro/.env` or your shell environment to populate the
 **Favorite watches** section on `/about/` at build time.
+
+## Automated Deploy (GitHub Actions)
+
+`.github/workflows/deploy.yml` builds and deploys automatically on every push to `master`,
+on a daily schedule (`08:00 UTC` to refresh GitHub activity and TMDB favorites), and on manual
+`workflow_dispatch`.
+
+Configure either AWS OIDC (recommended) or access key secrets in GitHub repository settings:
+- **OIDC**: set repository variable `AWS_ROLE_ARN` (and optionally `AWS_REGION`, default `us-east-1`)
+- **Access keys**: set repository secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
+- **Optional**: set repository secret `TMDB_READ_TOKEN` for `/about/` favorite watches

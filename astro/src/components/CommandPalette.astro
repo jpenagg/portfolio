@@ -1,0 +1,436 @@
+---
+import { getSortedPosts, postUrl } from "../lib/posts";
+import { projects } from "../lib/projects";
+
+interface CommandItem {
+  id: string;
+  group: string;
+  label: string;
+  hint?: string;
+  keywords: string;
+  href?: string;
+  action?: "toggle-theme" | "copy-email";
+}
+
+const posts = await getSortedPosts();
+
+const commands: CommandItem[] = [
+  { id: "nav-home", group: "Navigation", label: "Home", hint: "/", keywords: "home index start", href: "/" },
+  { id: "nav-about", group: "Navigation", label: "About", hint: "/about/", keywords: "about bio stack certifications setup", href: "/about/" },
+  { id: "nav-posts", group: "Navigation", label: "Posts", hint: "/posts/", keywords: "posts blog writing articles", href: "/posts/" },
+  { id: "nav-resume", group: "Navigation", label: "Resume", hint: "PDF", keywords: "resume cv pdf experience", href: "/files/jpena_cv.pdf" },
+  { id: "nav-rss", group: "Navigation", label: "RSS Feed", hint: "/rss.xml", keywords: "rss feed xml subscribe", href: "/rss.xml" },
+
+  ...posts.map((post) => ({
+    id: `post-${post.slug}`,
+    group: "Posts",
+    label: post.data.title,
+    hint: post.data.date.slice(0, 4),
+    keywords: `${post.data.title} ${post.data.description} ${post.data.category ?? ""} post article`,
+    href: postUrl(post.slug),
+  })),
+
+  ...projects.map((project) => ({
+    id: `project-${project.name}`,
+    group: "Projects",
+    label: project.name,
+    hint: project.tag ?? "GitHub ↗",
+    keywords: `${project.name} ${project.description} ${project.tag ?? ""} project`,
+    href: project.href ?? "/#projects-title",
+  })),
+
+  { id: "act-theme", group: "Actions", label: "Toggle theme", hint: "dark / light", keywords: "theme dark light mode appearance", action: "toggle-theme" },
+  { id: "act-email", group: "Actions", label: "Copy email", hint: "jsp3na@gmail.com", keywords: "email contact copy mail", action: "copy-email" },
+
+  { id: "link-github", group: "Links", label: "GitHub", hint: "@jpenagg ↗", keywords: "github code repos", href: "https://github.com/jpenagg/" },
+  { id: "link-linkedin", group: "Links", label: "LinkedIn", hint: "↗", keywords: "linkedin profile work", href: "https://linkedin.com/in/jpenagg/" },
+  { id: "link-x", group: "Links", label: "X", hint: "@jpena23 ↗", keywords: "x twitter social", href: "https://x.com/jpena23" },
+  { id: "link-tmdb", group: "Links", label: "TMDB", hint: "favorites ↗", keywords: "tmdb movies shows watches", href: "https://www.themoviedb.org/u/jpenagg/favorites" },
+];
+
+const groups = Array.from(new Set(commands.map((c) => c.group)));
+---
+
+<dialog class="cmd-dialog" id="cmd-dialog" aria-label="Command palette">
+  <div class="cmd-shell">
+    <div class="cmd-input-row">
+      <span class="cmd-prompt" aria-hidden="true">&gt;_</span>
+      <input
+        class="cmd-input"
+        type="text"
+        placeholder="Type a command or search..."
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Search commands"
+        aria-controls="cmd-results"
+        aria-autocomplete="list"
+        data-cmd-input
+      />
+      <kbd class="cmd-kbd" aria-hidden="true">esc</kbd>
+    </div>
+
+    <div class="cmd-results" id="cmd-results" role="listbox" data-cmd-results>
+      {groups.map((group) => (
+        <div class="cmd-group" data-cmd-group={group}>
+          <div class="cmd-group-label">{group}</div>
+          {commands
+            .filter((item) => item.group === group)
+            .map((item) => (
+              <button
+                type="button"
+                class="cmd-item"
+                role="option"
+                aria-selected="false"
+                data-cmd-item
+                data-keywords={item.keywords.toLowerCase()}
+                data-href={item.href}
+                data-action={item.action}
+              >
+                <span class="cmd-item-label">{item.label}</span>
+                {item.hint && <span class="cmd-item-hint">{item.hint}</span>}
+              </button>
+            ))}
+        </div>
+      ))}
+      <p class="cmd-empty" data-cmd-empty hidden>No matching commands.</p>
+    </div>
+
+    <div class="cmd-footer" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+      <span><kbd>↵</kbd> select</span>
+      <span><kbd>/</kbd> open</span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById("cmd-dialog") as HTMLDialogElement | null;
+  const input = dialog?.querySelector<HTMLInputElement>("[data-cmd-input]");
+  const results = dialog?.querySelector<HTMLElement>("[data-cmd-results]");
+  const emptyEl = dialog?.querySelector<HTMLElement>("[data-cmd-empty]");
+  const trigger = document.querySelector<HTMLButtonElement>("[data-cmd-trigger]");
+
+  if (dialog && input && results && emptyEl) {
+    const items = Array.from(results.querySelectorAll<HTMLButtonElement>("[data-cmd-item]"));
+    const groupEls = Array.from(results.querySelectorAll<HTMLElement>("[data-cmd-group]"));
+    let activeIndex = 0;
+
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+    if (trigger) {
+      trigger.hidden = false;
+      const kbd = trigger.querySelector("kbd");
+      if (kbd) kbd.textContent = isMac ? "⌘K" : "Ctrl K";
+      trigger.addEventListener("click", () => openPalette());
+    }
+
+    function visibleItems() {
+      return items.filter((item) => !item.hidden);
+    }
+
+    function setActive(index: number) {
+      const visible = visibleItems();
+      for (const item of items) {
+        item.classList.remove("is-active");
+        item.setAttribute("aria-selected", "false");
+      }
+      if (visible.length === 0) {
+        activeIndex = -1;
+        return;
+      }
+      activeIndex = ((index % visible.length) + visible.length) % visible.length;
+      const active = visible[activeIndex];
+      active.classList.add("is-active");
+      active.setAttribute("aria-selected", "true");
+      active.scrollIntoView({ block: "nearest" });
+    }
+
+    function filter(query: string) {
+      const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let anyVisible = false;
+
+      for (const group of groupEls) {
+        let groupHasVisible = false;
+        for (const item of group.querySelectorAll<HTMLButtonElement>("[data-cmd-item]")) {
+          const haystack = `${item.textContent ?? ""} ${item.dataset.keywords ?? ""}`.toLowerCase();
+          const match = terms.every((term) => haystack.includes(term));
+          item.hidden = !match;
+          if (match) {
+            groupHasVisible = true;
+            anyVisible = true;
+          }
+        }
+        group.hidden = !groupHasVisible;
+      }
+
+      emptyEl.hidden = anyVisible;
+      setActive(0);
+    }
+
+    function openPalette() {
+      if (dialog.open) return;
+      input.value = "";
+      filter("");
+      dialog.showModal();
+      input.focus();
+    }
+
+    function closePalette() {
+      if (dialog.open) dialog.close();
+    }
+
+    async function runItem(item: HTMLButtonElement) {
+      const action = item.dataset.action;
+      const href = item.dataset.href;
+
+      if (action === "toggle-theme") {
+        const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem("theme", next); } catch {}
+        window.dispatchEvent(new CustomEvent("theme-change"));
+        closePalette();
+        return;
+      }
+
+      if (action === "copy-email") {
+        const hint = item.querySelector<HTMLElement>(".cmd-item-hint");
+        const prev = hint?.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText("jsp3na@gmail.com");
+          if (hint) hint.textContent = "copied!";
+          window.setTimeout(() => {
+            if (hint) hint.textContent = prev;
+            closePalette();
+          }, 550);
+        } catch {
+          window.location.href = "mailto:jsp3na@gmail.com";
+          closePalette();
+        }
+        return;
+      }
+
+      if (href) {
+        closePalette();
+        window.location.href = href;
+      }
+    }
+
+    input.addEventListener("input", () => filter(input.value));
+
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown" || (event.ctrlKey && event.key.toLowerCase() === "n")) {
+        event.preventDefault();
+        setActive(activeIndex + 1);
+      } else if (event.key === "ArrowUp" || (event.ctrlKey && event.key.toLowerCase() === "p")) {
+        event.preventDefault();
+        setActive(activeIndex - 1);
+      } else if (event.key === "Enter") {
+        const visible = visibleItems();
+        const active = visible[activeIndex];
+        if (active) {
+          event.preventDefault();
+          runItem(active);
+        }
+      }
+    });
+
+    results.addEventListener("pointermove", (event) => {
+      const item = (event.target as Element | null)?.closest<HTMLButtonElement>("[data-cmd-item]");
+      if (!item || item.hidden) return;
+      const idx = visibleItems().indexOf(item);
+      if (idx !== -1 && idx !== activeIndex) {
+        setActive(idx);
+      }
+    });
+
+    results.addEventListener("click", (event) => {
+      const item = (event.target as Element | null)?.closest<HTMLButtonElement>("[data-cmd-item]");
+      if (item && !item.hidden) runItem(item);
+    });
+
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) closePalette();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (dialog.open) closePalette();
+        else openPalette();
+        return;
+      }
+
+      if (
+        event.key === "/" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !dialog.open
+      ) {
+        const target = event.target as HTMLElement | null;
+        const isTyping =
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable);
+        if (!isTyping) {
+          event.preventDefault();
+          openPalette();
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .cmd-dialog {
+    padding: 0;
+    margin: min(15vh, 110px) auto auto;
+    width: min(560px, calc(100vw - 32px));
+    max-width: none;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
+    overflow: hidden;
+  }
+
+  .cmd-dialog::backdrop {
+    background: rgb(0 0 0 / 0.55);
+    backdrop-filter: blur(2px);
+  }
+
+  :global(:root[data-theme="light"]) .cmd-dialog {
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.16);
+  }
+
+  :global(:root[data-theme="light"]) .cmd-dialog::backdrop {
+    background: rgb(15 23 20 / 0.25);
+  }
+
+  .cmd-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cmd-prompt {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 14px;
+    user-select: none;
+  }
+
+  .cmd-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .cmd-input::placeholder {
+    color: var(--faint);
+  }
+
+  .cmd-kbd,
+  .cmd-footer kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    font-family: inherit;
+    font-size: 10px;
+    color: var(--faint);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+
+  .cmd-results {
+    max-height: min(52vh, 380px);
+    overflow-y: auto;
+    padding: 8px;
+  }
+
+  .cmd-group + .cmd-group {
+    margin-top: 8px;
+  }
+
+  .cmd-group-label {
+    padding: 6px 10px 4px;
+    font-size: 11px;
+    color: var(--faint);
+    text-transform: lowercase;
+  }
+
+  .cmd-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    padding: 8px 10px;
+    text-align: left;
+    background: transparent;
+    color: var(--ink);
+    border: 0;
+    border-left: 2px solid transparent;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .cmd-item.is-active {
+    background: var(--surface-raised);
+    border-left-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .cmd-item:focus-visible {
+    outline: none;
+  }
+
+  .cmd-item-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cmd-item-hint {
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--faint);
+  }
+
+  .cmd-item.is-active .cmd-item-hint {
+    color: var(--muted);
+  }
+
+  .cmd-empty {
+    padding: 24px 12px;
+    margin: 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .cmd-footer {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--faint);
+  }
+
+  .cmd-footer span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+</style>

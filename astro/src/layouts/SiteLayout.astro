@@ -1,6 +1,7 @@
 ---
 import "@fontsource-variable/fira-code";
 import "../styles/global.css";
+import CommandPalette from "../components/CommandPalette.astro";
 
 interface Props {
   title?: string;
@@ -8,6 +9,7 @@ interface Props {
   type?: "website" | "article";
   publishedTime?: string;
   noindex?: boolean;
+  ogImage?: string;
 }
 
 const {
@@ -16,11 +18,12 @@ const {
   type = "website",
   publishedTime,
   noindex = false,
+  ogImage: ogImagePath = "/og.png",
 } = Astro.props;
 const pathname = Astro.url.pathname;
 const pageTitle = title ? `${title} · jpena.dev` : "jpena.dev";
 const canonical = new URL(pathname, Astro.site);
-const ogImage = new URL("/og.png", Astro.site);
+const ogImage = new URL(ogImagePath, Astro.site);
 const navigation = [
   { href: "/about/", label: "about" },
   { href: "/posts/", label: "posts" },
@@ -43,6 +46,8 @@ const navigation = [
     <meta property="og:description" content={description} />
     {!noindex && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     {type === "article" && publishedTime && <meta property="article:published_time" content={publishedTime} />}
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" type="application/rss+xml" title="jpena.dev" href="/rss.xml" />
@@ -66,10 +71,15 @@ const navigation = [
             ))}
             <a href="/files/jpena_cv.pdf">resume</a>
           </nav>
-          <button class="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch to light theme" hidden>
-            <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>
-            <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 14a8 8 0 0 1-10-10 8 8 0 1 0 10 10Z" /></svg>
-          </button>
+          <div class="header-actions">
+            <button class="cmd-trigger" type="button" aria-label="Open command palette" aria-keyshortcuts="Meta+K Control+K /" title="Command palette (⌘K)" data-cmd-trigger hidden>
+              <kbd>⌘K</kbd>
+            </button>
+            <button class="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch to light theme" hidden>
+              <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>
+              <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 14a8 8 0 0 1-10-10 8 8 0 1 0 10 10Z" /></svg>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -80,6 +90,7 @@ const navigation = [
         <div><a href="/rss.xml">RSS</a>{pathname !== "/" && <><a href="https://github.com/jpenagg/">GitHub</a><a href="mailto:jsp3na@gmail.com">Email</a></>}</div>
       </footer>
     </div>
+    <CommandPalette />
     <script>
       const toggle = document.querySelector<HTMLButtonElement>(".theme-toggle");
       function syncThemeButton() {
@@ -93,6 +104,7 @@ const navigation = [
       if (toggle) {
         toggle.hidden = false;
         syncThemeButton();
+        window.addEventListener("theme-change", syncThemeButton);
         toggle.addEventListener("click", () => {
           const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
           document.documentElement.dataset.theme = theme;
