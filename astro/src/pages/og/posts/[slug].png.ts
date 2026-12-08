@@ -14,7 +14,7 @@ const font600 = readFileSync(require.resolve("@fontsource/fira-code/files/fira-c
 export const getStaticPaths: GetStaticPaths = async () => {
   const posts = await getCollection("posts");
   return posts.map((post) => ({
-    params: { slug: post.slug },
+    params: { slug: post.id },
     props: { post },
   }));
 };
@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ props }) => {
   const post = props.post as CollectionEntry<"posts">;
   const { title, description, date, category } = post.data;
   const formattedDate = formatPostDate(date, "long");
-  const readingTime = estimateReadingTime(post.body);
+  const readingTime = estimateReadingTime(post.body ?? "");
   const titleSize = title.length > 38 ? 50 : 60;
 
   const markup = {

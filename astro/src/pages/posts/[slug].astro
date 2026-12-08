@@ -1,12 +1,12 @@
 ---
-import { getCollection, type CollectionEntry } from "astro:content";
+import { getCollection, render, type CollectionEntry } from "astro:content";
 import PostLayout from "../../layouts/PostLayout.astro";
 import { estimateReadingTime } from "../../lib/posts";
 
 export async function getStaticPaths() {
   const posts = await getCollection("posts");
   return posts.map((post) => ({
-    params: { slug: post.slug },
+    params: { slug: post.id },
     props: { post },
   }));
 }
@@ -16,8 +16,8 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const { Content } = await post.render();
-const readingTime = estimateReadingTime(post.body);
+const { Content } = await render(post);
+const readingTime = estimateReadingTime(post.body ?? "");
 ---
 
 <PostLayout
@@ -26,7 +26,7 @@ const readingTime = estimateReadingTime(post.body);
   date={post.data.date}
   category={post.data.category}
   readingTime={readingTime}
-  ogImage={`/og/posts/${post.slug}.png`}
+  ogImage={`/og/posts/${post.id}.png`}
 >
   <Content />
 </PostLayout>

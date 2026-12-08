@@ -12,10 +12,10 @@
     "invalidate": "aws cloudfront create-invalidation --distribution-id E1PM39SMSCCPKG --paths '/*' --no-cli-pager"
   },
   "dependencies": {
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "~3.2.1",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
     "@fontsource-variable/fira-code": "^5.3.1",
-    "astro": "^4.16.4"
+    "astro": "^7.4.14"
   },
   "devDependencies": {
     "@fontsource/fira-code": "^5.3.1",

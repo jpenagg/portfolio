@@ -14,7 +14,7 @@ const posts = (await getSortedPosts()).slice(0, limit);
 <ul class="post-list">
   {posts.map((post) => (
     <li>
-      <a class="post-row" href={postUrl(post.slug)}>
+      <a class="post-row" href={postUrl(post.id)}>
         <time datetime={post.data.date}>{formatPostDate(post.data.date, "short")}</time>
         <Heading class="post-row-title">{post.data.title}</Heading>
         {descriptions && <p>{post.data.description}</p>}

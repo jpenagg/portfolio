@@ -11,7 +11,7 @@ export async function GET(context) {
       title: post.data.title,
       description: post.data.description,
       pubDate: new Date(`${post.data.date}T00:00:00Z`),
-      link: postUrl(post.slug),
+      link: postUrl(post.id),
     })),
   });
 }
