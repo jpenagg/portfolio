@@ -29,11 +29,11 @@ You can also plug in other sources via a YAML config file. Right now it has buil
 
 Everything is read-only by default. The last thing I want is a triage tool accidentally mutating prod, so it starts in `RO` mode. If you want to run a suggested rollback or `kubectl` command from inside the TUI, you have to unlock elevated mode (`Ctrl+E`) and confirm the exact command before it runs. Every command it runs gets written to a local audit log.
 
-Secrets also stay masked. Env diffs hide secret references and secret-looking keys, and logs get scrubbed for common tokens and credentials before anything gets exported to Markdown or sent to an AI backend.
+Secrets also stay masked. Env diffs hide secret references and secret-looking keys, and logs get scrubbed for common tokens and credentials before anything gets exported to Markdown or JSON, or sent to an AI backend.
 
 Running purely from a laptop has one big downside, though. If a pod OOMKills at 3 AM and you look at it at 9 AM, Kubernetes already expired the events and rotated the previous logs. You also end up juggling `kubectl port-forward` just to reach internal Prometheus or Tempo endpoints. To work around that, the same binary can run inside the cluster as `wrkg serve` with read-only RBAC. It keeps crash snapshots around for 24 hours, and your local Wreckage TUI connects to it with `--server`.
 
-As for the AI part, it's completely optional. There's an embedded prompt pane in the TUI that attaches the redacted context for whichever signal you're looking at, and it hooks into whatever you already use locally (`claude`, `opencode`, `agy`, an API key, or Ollama). If you don't care about AI, just ignore it and hit `z` to zoom the evidence pane full height.
+As for the AI part, it's completely optional. There's an embedded prompt pane in the TUI that attaches the redacted context for whichever signal you're looking at, and it hooks into whatever you already use locally (`claude`, `opencode`, `agy`, an API key, or Ollama). If you don't care about AI, just ignore it and hit `z` to zoom the evidence pane full height. If you want to skip the TUI in CI or feed structured, scrubbed evidence straight into Claude Code, OpenCode, or `agy`, pass `--json` (`wrkg -A --json`, `wrkg --export checkout-api --json`, `wrkg --list-sources --json`).
 
 ## Try it
 
